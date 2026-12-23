@@ -1744,6 +1744,40 @@ function ultimoContenidoDeposito(dep,d){
 }
 
 function fichaUltimoContenido(dep,d){
+  // Depósitos vacíos: usar exclusivamente el historial calculado por Excel.
+  // Los depósitos ocupados conservan su comportamiento anterior.
+  if(d && Number(d.volumen) <= 0){
+    if(!Object.prototype.hasOwnProperty.call(d,'ultimo_contenido')){
+      return '<div class="vacio">Pendiente de publicar los datos actualizados de Excel.</div>';
+    }
+    const u=d.ultimo_contenido;
+    if(!u) return '<div class="vacio">Sin contenido anterior identificado en los registros disponibles.</div>';
+    const vol = typeof u.volumen==='number' && Number.isFinite(u.volumen) ? fmt(u.volumen)+' L' : '-';
+    const esHigiene=u.origen==='LIMPIEZA';
+    const esInicial=u.origen==='PUNTO_CERO';
+    const fechaLabel=esHigiene?'Fecha del registro histórico':esInicial?'Fecha del inventario inicial':'Fecha último movimiento';
+    let html='<div class="historial-resumen"><div class="hist-card">'+
+      '<b>Producto anterior:</b> '+esc(u.tipo||'-')+'<br>'+
+      '<b>Lote anterior:</b> '+esc(u.lote||'-')+'<br>'+
+      '<b>'+fechaLabel+':</b> '+esc(u.fecha||'-')+'<br>'+
+      '<b>Última operación:</b> '+esc(u.accion||'-')+'<br>'+
+      '<b>Litros registrados:</b> '+esc(vol);
+    if(u.destino) html+='<br><b>Destino / referencia:</b> '+esc(u.destino);
+    if(u.salida_anterior) html+='<br><b>Última salida anterior a la merma:</b> '+esc(u.salida_anterior);
+    if(typeof u.vol_antes==='number' && Number.isFinite(u.vol_antes)){
+      html+='<br><b>Volumen origen antes (registrado):</b> '+esc(fmt(u.vol_antes)+' L');
+    }
+    if(esHigiene) html+='<br><b>Aviso:</b> Solo consta un registro histórico de limpieza; no es una fecha confirmada de vaciado.';
+    if(esInicial) html+='<br><b>Aviso:</b> Solo consta el inventario inicial.';
+    if(u.aviso) html+='<br><b>Aviso:</b> '+esc(u.aviso);
+    html+='</div></div>';
+    if(!esHigiene && u.lote){
+      html+='<details class="box"><summary>Historial del último lote</summary>'+
+        construirArbol(dep,u.lote,0,{})+'</details>';
+    }
+    return html;
+  }
+
   let u=ultimoContenidoDeposito(dep,d);
   if(!u) return '<div class="vacio">Sin contenido anterior localizado.</div>';
   let vol=String(u.volumen||'').trim();
